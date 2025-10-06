@@ -1,0 +1,347 @@
+🎬 YOUTUBE CLONE - PROJECT GUIDE
+
+=====================================================================
+📋 PROJECT OVERVIEW
+=====================================================================
+Build a YouTube clone with:
+- Video feed with thumbnails
+- Video player with controls
+- Comments with nested replies
+- Channel pages with subscribe
+- Search functionality
+- Shorts (vertical video player)
+- Supabase backend integration
+
+=====================================================================
+📁 PROJECT STRUCTURE
+=====================================================================
+lib/
+├── main.dart                    # App entry point, bottom navigation
+├── config/
+│   └── supabase_config.dart     # Supabase credentials
+├── models/
+│   ├── video.dart               # Video data model
+│   ├── channel.dart             # Channel data model
+│   └── comment.dart             # Comment data model (with nested replies)
+├── screens/
+│   ├── home_screen.dart         # Main video feed
+│   ├── video_player_screen.dart # Full screen video player
+│   ├── search_screen.dart       # Search videos
+│   ├── shorts_screen.dart       # Vertical short videos
+│   ├── subscriptions_screen.dart # Subscribed channels feed
+│   ├── library_screen.dart      # User's saved videos
+│   └── channel_screen.dart      # Channel page with videos
+├── widgets/
+│   ├── video_card.dart          # Video thumbnail card for feed
+│   ├── comment_widget.dart      # Recursive comment display
+│   └── video_controls.dart      # Custom video player controls
+└── services/
+    └── video_service.dart       # Video upload/management
+
+=====================================================================
+🗄️ SUPABASE SETUP
+=====================================================================
+
+1. CREATE PROJECT at https://supabase.com
+
+2. CREATE TABLES:
+
+-- Videos table
+CREATE TABLE videos (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  title TEXT NOT NULL,
+  description TEXT,
+  thumbnail_url TEXT NOT NULL,
+  video_url TEXT NOT NULL,
+  channel_id UUID REFERENCES channels(id),
+  views INT8 DEFAULT 0,
+  likes INT8 DEFAULT 0,
+  duration TEXT,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Channels table
+CREATE TABLE channels (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  name TEXT NOT NULL,
+  profile_image TEXT,
+  subscribers INT8 DEFAULT 0,
+  description TEXT,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Comments table (supports nested replies)
+CREATE TABLE comments (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  video_id UUID REFERENCES videos(id),
+  user_id UUID,
+  username TEXT NOT NULL,
+  user_image TEXT,
+  text TEXT NOT NULL,
+  likes INT8 DEFAULT 0,
+  parent_comment_id UUID REFERENCES comments(id),
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Subscriptions table
+CREATE TABLE subscriptions (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID NOT NULL,
+  channel_id UUID REFERENCES channels(id),
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+3. CREATE STORAGE BUCKETS:
+- video_thumbnails (for thumbnail images)
+- videos (for video files)
+- channel_images (for channel profile pictures)
+
+4. UPDATE supabase_config.dart with your credentials
+
+=====================================================================
+📦 REQUIRED PACKAGES (pubspec.yaml)
+=====================================================================
+dependencies:
+  flutter:
+    sdk: flutter
+  supabase_flutter: ^2.0.0
+  video_player: ^2.8.0
+  chewie: ^1.7.0  # Optional: ready-made video controls
+  cached_network_image: ^3.3.0
+  timeago: ^3.6.0
+
+=====================================================================
+🎯 LEARNING ROADMAP (Build in this order)
+=====================================================================
+
+PHASE 1: Setup & Models (30 mins)
+1. Create Supabase project and tables
+2. Add supabase_config.dart with credentials
+3. Build data models (Video, Channel, Comment)
+4. Add mock data to Supabase
+
+PHASE 2: Home Feed (45 mins)
+5. Create home_screen.dart with video list
+6. Build video_card.dart widget
+7. Fetch videos from Supabase
+8. Display thumbnails with metadata
+
+PHASE 3: Video Player (60 mins)
+9. Create video_player_screen.dart
+10. Integrate video_player package
+11. Add play/pause controls
+12. Show video details below player
+
+PHASE 4: Comments System (45 mins)
+13. Build comment_widget.dart (recursive for replies)
+14. Fetch comments from Supabase
+15. Display nested comment threads
+16. Add comment posting UI
+
+PHASE 5: Additional Features (60 mins)
+17. Create channel_screen.dart
+18. Add subscribe/unsubscribe functionality
+19. Build search_screen.dart
+20. Create shorts_screen.dart (vertical video)
+
+=====================================================================
+💡 KEY CONCEPTS TO LEARN
+=====================================================================
+
+1. VIDEO PLAYER:
+   - Initialize VideoPlayerController with network URL
+   - Handle play/pause state
+   - Create custom controls overlay
+   - Show loading state during initialization
+
+2. NESTED COMMENTS:
+   - Use recursive widgets (CommentWidget calls itself)
+   - Query Supabase with self-join for replies
+   - Display indented comment threads
+   - Handle reply-to-reply structure
+
+3. TABLE JOINS:
+   - Join videos with channels for channel info
+   - Use .select('*, channels(*)') in Supabase
+   - Map joined data in fromJson()
+
+4. VIDEO FEED:
+   - Efficient ListView.builder
+   - Thumbnail with duration overlay using Stack
+   - Format view counts (1.2M, 500K)
+   - Calculate "time ago" from created_at
+
+5. CHANNEL SUBSCRIPTION:
+   - Track subscription state
+   - Insert/delete from subscriptions table
+   - Update subscriber count
+   - Filter subscribed channels feed
+
+=====================================================================
+🎨 UI COMPONENTS GUIDE
+=====================================================================
+
+VIDEO CARD STRUCTURE:
+┌─────────────────────────────┐
+│   [Video Thumbnail]         │ ← Stack with duration overlay
+│   🕐 10:23                  │
+├─────────────────────────────┤
+│ 👤 [Channel] Video Title... │ ← Row with avatar + text
+│    Channel • 1.2M views •  │
+│    2 days ago               │
+│                          ⋮  │ ← More options
+└─────────────────────────────┘
+
+VIDEO PLAYER SCREEN:
+┌─────────────────────────────┐
+│   [Video Player 16:9]       │ ← AspectRatio widget
+│   ▶️                        │ ← Controls overlay
+├─────────────────────────────┤
+│ Video Title                 │
+│ 1.2M views • 2 days ago     │
+├─────────────────────────────┤
+│ 👍 Like  👎  📤 Share  💾   │ ← Action buttons row
+├─────────────────────────────┤
+│ 👤 Channel Name  [Subscribe]│ ← Channel info
+│    1.5M subscribers         │
+├─────────────────────────────┤
+│ Comments                    │
+│ ┌─────────────────────────┐ │
+│ │ 👤 User: Great video!   │ │ ← Comment
+│ │    ↳ Reply 1            │ │ ← Nested reply
+│ │    ↳ Reply 2            │ │
+│ └─────────────────────────┘ │
+└─────────────────────────────┘
+
+=====================================================================
+🔄 RECURSIVE COMMENTS PATTERN
+=====================================================================
+
+class CommentWidget extends StatelessWidget {
+  final Comment comment;
+  final int depth; // Indentation level
+
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        // Display this comment
+        Padding(
+          padding: EdgeInsets.only(left: depth * 16.0),
+          child: CommentContent(comment: comment),
+        ),
+
+        // Display replies (RECURSIVE!)
+        ...comment.replies.map((reply) {
+          return CommentWidget(
+            comment: reply,
+            depth: depth + 1, // Increase indentation
+          );
+        }).toList(),
+      ],
+    );
+  }
+}
+
+=====================================================================
+📝 SAMPLE SUPABASE QUERIES
+=====================================================================
+
+-- Fetch videos with channel info (for home feed):
+SELECT
+  videos.*,
+  channels.name as channel_name,
+  channels.profile_image as channel_image
+FROM videos
+JOIN channels ON videos.channel_id = channels.id
+ORDER BY created_at DESC
+LIMIT 20;
+
+-- Fetch comments with nested replies:
+SELECT *,
+  (SELECT json_agg(r.*) FROM comments r WHERE r.parent_comment_id = comments.id) as replies
+FROM comments
+WHERE video_id = 'video-uuid'
+  AND parent_comment_id IS NULL
+ORDER BY created_at DESC;
+
+-- Check if user is subscribed:
+SELECT EXISTS(
+  SELECT 1 FROM subscriptions
+  WHERE user_id = 'user-uuid' AND channel_id = 'channel-uuid'
+) as is_subscribed;
+
+=====================================================================
+🚀 IMPLEMENTATION TIPS
+=====================================================================
+
+1. START SIMPLE:
+   - Use placeholder videos from Supabase Storage
+   - Test with 5-10 videos first
+   - Use basic video_player before adding custom controls
+
+2. VIDEO PLAYER PACKAGE:
+   - Add video_player to pubspec.yaml
+   - Initialize controller in initState()
+   - ALWAYS dispose controller in dispose()
+   - Handle isInitialized state before playing
+
+3. COMMENTS:
+   - Start with flat comments (no replies)
+   - Add reply functionality later
+   - Use recursive pattern for nested display
+
+4. PERFORMANCE:
+   - Use cached_network_image for thumbnails
+   - Implement pagination for video feed
+   - Lazy load comments
+
+5. ERROR HANDLING:
+   - Handle video loading errors gracefully
+   - Show placeholder for missing thumbnails
+   - Validate Supabase responses
+
+=====================================================================
+✅ MILESTONE CHECKLIST
+=====================================================================
+
+□ Supabase project created with all tables
+□ Video model with fromJson/toJson
+□ Home screen displays video feed
+□ VideoCard shows thumbnail + metadata
+□ Video player plays videos from Supabase
+□ Comments display with nested replies
+□ Channel page with subscribe button
+□ Search functionality working
+□ Shorts vertical video player
+□ Error handling for failed loads
+
+=====================================================================
+🎓 ASSESSMENT CRITERIA
+=====================================================================
+
+Students should be able to:
+1. Set up and query Supabase database with joins
+2. Implement video playback with controls
+3. Create recursive widgets for nested data
+4. Handle async data loading with states
+5. Build responsive video feed UI
+6. Format data for display (views, time ago)
+7. Navigate between screens with data
+8. Manage stateful interactions (play/pause, like, subscribe)
+
+=====================================================================
+🔗 USEFUL RESOURCES
+=====================================================================
+
+Video Player:
+- https://pub.dev/packages/video_player
+- https://pub.dev/packages/chewie (easier controls)
+
+Supabase Queries:
+- https://supabase.com/docs/guides/database/joins-and-nesting
+
+Time Formatting:
+- https://pub.dev/packages/timeago
+
+YouTube UI Reference:
+- Study official YouTube mobile app for UI patterns
